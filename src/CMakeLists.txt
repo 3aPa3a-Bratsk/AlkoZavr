@@ -1,0 +1,24 @@
+idf_component_register(
+    SRCS
+        "main.cpp"
+        "nvs_storage.cpp"
+        "sensors.cpp"
+        "lcd2004.cpp"
+        "controls.cpp"
+        "distiller.cpp"
+        "net_client.cpp"
+    INCLUDE_DIRS "."
+    REQUIRES
+        driver
+        esp_timer
+        nvs_flash
+        esp_wifi
+        esp_event
+        esp_netif
+        esp_http_client
+        esp_https_ota
+        app_update
+        esp-tls
+        mbedtls
+        lwip
+)

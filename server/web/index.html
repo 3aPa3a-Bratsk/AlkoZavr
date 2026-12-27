@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlkoZavr — Автоматика дистиллятора</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="garland" class="garland" aria-hidden="true"></div>
+  <div id="snow" class="snow" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>AlkoZavr</h1>
+        <p class="subtitle">Фляга 40 л · ТЭН 3 кВт · Первый сухопарник</p>
+      </div>
+      <div class="status-group">
+        <button type="button" id="btn-garland" class="badge garland-toggle" title="Гирлянда">✨</button>
+        <span id="badge-online" class="badge offline">ОФФЛАЙН</span>
+        <span id="badge-stage" class="badge stage">СТОП</span>
+        <span id="badge-duration" class="badge mono">00:00</span>
+        <span id="badge-test" class="badge warn hidden">ТЕСТ</span>
+      </div>
+    </header>
+
+    <div id="alarm-banner" class="alarm-banner hidden"></div>
+
+    <section class="metrics-grid">
+      <div class="card metric">
+        <span class="label">T приведённая</span>
+        <strong id="val-temp-corr" class="value mono">--.-- °C</strong>
+        <span id="val-temp-raw" class="hint mono">Сырая: --.-- °C</span>
+      </div>
+      <div class="card metric">
+        <span class="label">Крепость в струе</span>
+        <strong id="val-alcohol" class="value mono">--.- %</strong>
+        <span id="val-dt" class="hint mono">dT/dt: --.-- °C/мин</span>
+      </div>
+      <div class="card metric">
+        <span class="label">Мощность ТЭНа</span>
+        <strong id="val-power" class="value mono">0 %</strong>
+        <span id="val-watts" class="hint mono">0 Вт</span>
+      </div>
+      <div class="card metric">
+        <span class="label">Давление / Помещение</span>
+        <strong id="val-pressure" class="value mono">---.- мм</strong>
+        <span id="val-env" class="hint mono">Помещение: --.- °C · Попр: +0.00 °C</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Управление процессом</h2>
+        <div class="pin-box">
+          <label for="inp-pin">PIN</label>
+          <input type="password" id="inp-pin" inputmode="numeric" placeholder="WEB_PIN" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="stage-buttons">
+        <button type="button" class="btn stage-btn" data-stage="0">СТОП</button>
+        <button type="button" class="btn stage-btn" data-stage="1">НАГРЕВ</button>
+        <button type="button" class="btn stage-btn" data-stage="2">ГОЛОВЫ</button>
+        <button type="button" class="btn stage-btn" data-stage="3">ТЕЛО</button>
+        <button type="button" class="btn stage-btn" data-stage="4">ХВОСТЫ</button>
+        <button type="button" id="btn-reset-alarm" class="btn btn-warn">Сброс аварии</button>
+      </div>
+
+      <div class="power-row">
+        <label for="inp-power">Ручная мощность ТЭНа: <strong id="lbl-power" class="mono">0%</strong></label>
+        <input type="range" id="inp-power" min="0" max="100" step="1" value="0">
+        <button type="button" id="btn-apply-power" class="btn btn-accent">Задать</button>
+      </div>
+
+      <div class="quick-actions">
+        <button type="button" id="btn-cal-100" class="btn">Калибровка 100 °C</button>
+        <button type="button" id="btn-test-mode" class="btn">Тест-режим: ВЫКЛ</button>
+        <button type="button" id="btn-clear-queue" class="btn">Очистить очередь</button>
+        <span id="queue-info" class="hint mono">Очередь: пусто</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>График процесса</h2>
+        <div class="range-group">
+          <button type="button" class="btn btn-sm range-btn active" data-min="30">30 м</button>
+          <button type="button" class="btn btn-sm range-btn" data-min="60">1 ч</button>
+          <button type="button" class="btn btn-sm range-btn" data-min="180">3 ч</button>
+          <button type="button" class="btn btn-sm range-btn" data-min="360">6 ч</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="process-chart"></canvas>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <h2>Уставки защиты и фракций</h2>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="inp-dt-warn">Сброс по dT/dt (°C/мин)</label>
+            <input type="number" id="inp-dt-warn" step="0.1" min="0.3" max="5.0" value="1.5">
+          </div>
+          <div class="field">
+            <label for="inp-dt-crit">Авария dT/dt (°C/мин)</label>
+            <input type="number" id="inp-dt-crit" step="0.1" min="0.5" max="10.0" value="3.0">
+          </div>
+          <div class="field">
+            <label for="inp-power-drop">Шаг сброса мощности (%)</label>
+            <input type="number" id="inp-power-drop" step="1" min="5" max="50" value="15">
+          </div>
+          <div class="field">
+            <label for="inp-temp-stop">Авто-стоп T_max (°C)</label>
+            <input type="number" id="inp-temp-stop" step="0.1" min="85.0" max="102.0" value="97.5">
+          </div>
+          <div class="field">
+            <label for="inp-abv-tails">Хвосты при крепости (%, 0 = выкл)</label>
+            <input type="number" id="inp-abv-tails" step="1" min="0" max="70" value="40">
+          </div>
+          <div class="field">
+            <label for="inp-wboil">Поправка кипения (°C)</label>
+            <input type="number" id="inp-wboil" step="0.01" min="-5.0" max="5.0" value="0.00">
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" id="btn-save-settings" class="btn btn-accent">Сохранить уставки</button>
+          <span id="cmd-status" class="hint"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Обновление прошивки (OTA)</h2>
+        <p class="hint">Образ <code>firmware.bin</code> до 1.875 МБ. На время прошивки ТЭН отключается.</p>
+        <div class="ota-row">
+          <input type="file" id="inp-ota-file" accept=".bin">
+          <button type="button" id="btn-ota-upload" class="btn btn-warn">Загрузить и прошить</button>
+        </div>
+        <div id="ota-hash" class="hint mono">Последний образ: —</div>
+        <div id="ota-status" class="hint"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Журнал событий</h2>
+      <ul id="events-list" class="events-list"></ul>
+    </section>
+  </div>
+</body>
+</html>
